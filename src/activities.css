@@ -1141,3 +1141,161 @@
   border-color: #b94b3d;
   color: #e8806f;
 }
+
+/* Jour 16 : labyrinthe */
+.maze {
+  display: grid;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  margin: 12px auto;
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--size), minmax(0, 1fr));
+  border: 2px solid #c39c5e;
+  border-radius: 8px;
+  background: #eee5d3;
+  container-type: inline-size;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.maze-cell {
+  display: grid;
+  place-items: center;
+  font-size: calc(72cqw / var(--size));
+  line-height: 1;
+}
+
+.maze-cell.is-wall {
+  background: #354b32;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 18%);
+}
+
+.maze-cell.is-trail {
+  background: #e9d9b4;
+}
+
+.maze-gift {
+  display: block;
+  transition: transform 150ms ease;
+}
+
+.maze-gift.is-arrived {
+  transform: scale(1.25) rotate(8deg);
+}
+
+.maze-pad {
+  display: grid;
+  width: 190px;
+  margin: 10px auto;
+  grid-template-areas: ". up ." "left down right";
+  gap: 6px;
+}
+
+.maze-pad button {
+  min-height: 46px;
+  border: 1px solid #8c7655;
+  border-radius: 8px;
+  background: #354b32;
+  color: #f0e5cf;
+  cursor: pointer;
+  font-size: 1.3rem;
+}
+
+.maze-pad button:active {
+  background: #49603b;
+}
+
+.maze-pad button:nth-child(1) { grid-area: up; }
+.maze-pad button:nth-child(2) { grid-area: left; }
+.maze-pad button:nth-child(3) { grid-area: down; }
+.maze-pad button:nth-child(4) { grid-area: right; }
+
+.maze-trophy {
+  margin: 8px 0;
+  font-size: 4rem;
+}
+
+/* Jour 19 : Simon */
+.simon-status {
+  margin: 0;
+  color: #e9c46a;
+  font-family: var(--hand);
+  font-size: 1.5rem;
+}
+
+.simon-board {
+  display: grid;
+  width: min(100%, 320px);
+  margin: 14px auto;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.simon-pad {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid rgb(0 0 0 / 25%);
+  border-radius: 12px;
+  background: var(--pad);
+  box-shadow: 0 5px 0 rgb(0 0 0 / 35%);
+  cursor: pointer;
+  filter: brightness(0.55) saturate(0.8);
+  transition: filter 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+.simon-pad::before,
+.simon-pad::after {
+  position: absolute;
+  background: rgb(255 244 220 / 55%);
+  content: "";
+}
+
+.simon-pad::before {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 16%;
+  transform: translateX(-50%);
+}
+
+.simon-pad::after {
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 16%;
+  transform: translateY(-50%);
+}
+
+.simon-pad--0 { --pad: #c0392b; }
+.simon-pad--1 { --pad: #2f8f57; }
+.simon-pad--2 { --pad: #e0b83f; }
+.simon-pad--3 { --pad: #3f7fc4; }
+
+.simon-pad.is-lit {
+  box-shadow: 0 0 28px 6px var(--pad);
+  filter: brightness(1.35) saturate(1.1);
+  transform: scale(1.04);
+}
+
+.simon-pad:disabled {
+  cursor: default;
+}
+
+.simon-pad:not(:disabled):hover:not(.is-lit) {
+  filter: brightness(0.8);
+}
+
+.maze-cell.is-fog {
+  background: #14120e;
+  box-shadow: none;
+}
+
+.maze-cell.is-remembered {
+  filter: brightness(0.5);
+}
+
+.maze-cell {
+  transition: background 200ms ease, filter 200ms ease;
+}

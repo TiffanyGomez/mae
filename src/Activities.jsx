@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import MotsFleches from "./motsmeles.jsx";
 import {
   ACTIVITIES,
   BADABADA_SCENES,
   BLURRY_PHOTO,
-  CATCH_GIFTS_TARGET,
   DIFFERENCES,
   EMOJI_QUESTIONS,
   HANGMAN_WORDS,
+  MAZE_LEVELS,
+  MAZE_VISION,
   MOVIE_QUESTIONS,
   MEMORY_PHOTOS,
   PUZZLE_PHOTO,
+  SIMON_GOAL,
+  SIMON_LIVES,
   SUDOKU_LEVELS,
   SUSCEPTIBLE_QUESTIONS,
   TIMELINE_EVENTS,
@@ -899,19 +902,6 @@ function PhotoPuzzle() {
   );
 }
 
-function FrozenSurprise() {
-  return (
-    <div className="activity-panel freezer-note">
-      <p className="freezer-message">
-        Va faire un tour dans la cuisine : il y a une surprise qui t’attend.
-      </p>
-      <p className="freezer-aside">
-        (Pour me faire pardonner de ne pas être là.)
-      </p>
-    </div>
-  );
-}
-
 const BLUR_STEPS = [26, 17, 10, 5, 0];
 
 function BlurryPhotoGuess() {
@@ -1006,8 +996,7 @@ function TimelineGame() {
   return (
     <div className="activity-panel">
       <p className="activity-prompt">
-        Remets ces événements dans l’ordre, du plus ancien au plus récent. Il y
-        a un intrus qui nous concerne.
+        Remets ces événements dans l’ordre, du plus ancien au plus récent.
       </p>
       <ol className="timeline-list">
         {order.map((eventIndex, index) => {
@@ -1071,86 +1060,361 @@ function TimelineGame() {
   );
 }
 
-const randomGiftSpot = (previous) => {
-  let spot;
-  do {
-    spot = { x: 12 + Math.random() * 76, y: 16 + Math.random() * 68 };
-  } while (previous && Math.hypot(spot.x - previous.x, spot.y - previous.y) < 28);
-  return spot;
+const findMazeCell = (maze, symbol) => {
+  const row = maze.findIndex((line) => line.includes(symbol));
+  return [row, maze[row].indexOf(symbol)];
 };
 
-function CatchGifts() {
-  const [running, setRunning] = useState(false);
-  const [seconds, setSeconds] = useState(15);
-  const [score, setScore] = useState(0);
-  const [spot, setSpot] = useState({ x: 50, y: 50 });
-  const finished = !running && seconds === 0;
+function MazeGame() {
+  const [level, setLevel] = useState(0);
+  const [pos, setPos] = useState(() => findMazeCell(MAZE_LEVELS[0], "S"));
+  const [visited, setVisited] = useState(() => new Set());
+  const [steps, setSteps] = useState(0);
+  const [seen, setSeen] = useState(() => new Set());
+  const [reached, setReached] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const swipeStart = useRef(null);
+  const maze = MAZE_LEVELS[level];
+  const size = maze.length;
+  const vision = MAZE_VISION[level];
 
+  // Le brouillard se lève autour du cadeau, et ce qu'on a déjà vu reste visible en sombre.
   useEffect(() => {
-    if (!running) return undefined;
-    const timer = window.setInterval(() => setSeconds((value) => value - 1), 1000);
-    return () => window.clearInterval(timer);
-  }, [running]);
+    if (!vision) return;
+    setSeen((current) => {
+      const next = new Set(current);
+      for (let row = 0; row < size; row += 1) {
+        for (let column = 0; column < size; column += 1) {
+          if (Math.hypot(row - pos[0], column - pos[1]) <= vision) {
+            next.add(`${row},${column}`);
+          }
+        }
+      }
+      return next;
+    });
+  }, [pos, level, vision, size]);
 
-  useEffect(() => {
-    if (running && seconds <= 0) setRunning(false);
-  }, [running, seconds]);
+  // Le cadeau glisse tout droit jusqu'au prochain mur ou carrefour.
+  function move(rowChange, columnChange) {
+    if (reached || finished) return;
+    const open = (row, column) =>
+      maze[row]?.[column] !== undefined && maze[row][column] !== "#";
 
-  // Le cadeau change de place tout seul s’il reste trop longtemps au même endroit.
-  useEffect(() => {
-    if (!running) return undefined;
-    const timer = window.setTimeout(() => setSpot((previous) => randomGiftSpot(previous)), 1100);
-    return () => window.clearTimeout(timer);
-  }, [running, spot]);
+    let [row, column] = pos;
+    const path = [];
+    while (open(row + rowChange, column + columnChange)) {
+      path.push(`${row},${column}`);
+      row += rowChange;
+      column += columnChange;
+      if (maze[row][column] === "T") break;
+      const exits = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(
+        ([dr, dc]) =>
+          !(dr === -rowChange && dc === -columnChange) &&
+          open(row + dr, column + dc),
+      ).length;
+      if (exits !== 1 || !open(row + rowChange, column + columnChange)) break;
+    }
+    if (path.length === 0) return;
 
-  function startGame() {
-    setScore(0);
-    setSeconds(15);
-    setSpot({ x: 50, y: 50 });
-    setRunning(true);
+    setVisited((current) => new Set([...current, ...path]));
+    setPos([row, column]);
+    setSteps((count) => count + path.length);
+    if (maze[row][column] === "T") setReached(true);
   }
 
-  function catchGift() {
-    setScore((value) => value + 1);
-    setSpot((previous) => randomGiftSpot(previous));
+  useEffect(() => {
+    function onKeyDown(event) {
+      const directions = {
+        ArrowUp: [-1, 0],
+        ArrowDown: [1, 0],
+        ArrowLeft: [0, -1],
+        ArrowRight: [0, 1],
+        w: [-1, 0],
+        s: [1, 0],
+        a: [0, -1],
+        d: [0, 1],
+      };
+      const direction = directions[event.key];
+      if (!direction || event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      move(...direction);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  useEffect(() => {
+    if (!reached) return undefined;
+    const timer = window.setTimeout(() => {
+      if (level + 1 === MAZE_LEVELS.length) {
+        setFinished(true);
+      } else {
+        setLevel(level + 1);
+        setPos(findMazeCell(MAZE_LEVELS[level + 1], "S"));
+        setVisited(new Set());
+        setSeen(new Set());
+        setSteps(0);
+      }
+      setReached(false);
+    }, 1300);
+    return () => window.clearTimeout(timer);
+  }, [reached, level]);
+
+  function onPointerUp(event) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(0, dx > 0 ? 1 : -1);
+    else move(dy > 0 ? 1 : -1, 0);
+  }
+
+  if (finished) {
+    return (
+      <div className="activity-panel">
+        <p className="maze-trophy" aria-hidden="true">🎄</p>
+        <p className="activity-feedback" role="status">
+          Les trois cadeaux sont sous le sapin. Bravo !
+        </p>
+      </div>
+    );
   }
 
   return (
     <div className="activity-panel">
       <p className="activity-prompt">
-        {finished ? "Temps écoulé !" : "T’as 15 secondes. Prête ?"}
+        Guide le cadeau jusqu’au sapin. Il glisse tout droit jusqu’au prochain
+        mur ou carrefour. Attention : plus tu avances, moins tu y vois clair.
       </p>
-      <p className="score-line">
-        Ton score : {score} <span>·</span> Temps : {seconds}s
+      <p className="activity-hint">
+        Niveau {level + 1} / {MAZE_LEVELS.length} · {steps} pas
       </p>
-      <div className="catch-arena">
-        <button
-          aria-label="Attraper un cadeau"
-          className={`catch-target${running ? " is-running" : ""}`}
-          disabled={!running}
-          onClick={catchGift}
-          style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-          type="button"
-        >
-          🎁
-        </button>
+      <div
+        className="maze"
+        onPointerDown={(event) => {
+          swipeStart.current = { x: event.clientX, y: event.clientY };
+        }}
+        onPointerUp={onPointerUp}
+        style={{ "--size": size }}
+      >
+        {maze.flatMap((line, row) =>
+          [...line].map((symbol, column) => {
+            const isPlayer = pos[0] === row && pos[1] === column;
+            const isTrail = visited.has(`${row},${column}`);
+            const inSight =
+              !vision || Math.hypot(row - pos[0], column - pos[1]) <= vision;
+            const wasSeen = !vision || seen.has(`${row},${column}`);
+            const fog = !inSight ? (wasSeen ? " is-remembered" : " is-fog") : "";
+            return (
+              <span
+                className={`maze-cell${symbol === "#" ? " is-wall" : ""}${isTrail ? " is-trail" : ""}${fog}`}
+                key={`${row}-${column}`}
+              >
+                {isPlayer ? (
+                  <span className={reached ? "maze-gift is-arrived" : "maze-gift"}>🎁</span>
+                ) : symbol === "T" && wasSeen ? (
+                  "🎄"
+                ) : (
+                  ""
+                )}
+              </span>
+            );
+          }),
+        )}
       </div>
-      {!running && !finished && (
-        <button className="activity-button" onClick={startGame} type="button">
-          Go !
+      <div aria-label="Déplacer le cadeau" className="maze-pad" role="group">
+        <button aria-label="Haut" onClick={() => move(-1, 0)} type="button">↑</button>
+        <button aria-label="Gauche" onClick={() => move(0, -1)} type="button">←</button>
+        <button aria-label="Bas" onClick={() => move(1, 0)} type="button">↓</button>
+        <button aria-label="Droite" onClick={() => move(0, 1)} type="button">→</button>
+      </div>
+      {reached && (
+        <p className="activity-feedback" role="status">
+          {level + 1 === MAZE_LEVELS.length
+            ? "Dernier cadeau arrivé !"
+            : "Arrivé ! Niveau suivant…"}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const SIMON_PADS = [
+  { name: "rouge", frequency: 262 },
+  { name: "vert", frequency: 330 },
+  { name: "doré", frequency: 392 },
+  { name: "bleu", frequency: 523 },
+];
+
+function SimonGame() {
+  const [sequence, setSequence] = useState([]);
+  const [phase, setPhase] = useState("idle"); // idle | showing | input | won | lost
+  const [lit, setLit] = useState(null);
+  const [step, setStep] = useState(0);
+  const [lives, setLives] = useState(SIMON_LIVES);
+  const [message, setMessage] = useState("");
+  const audio = useRef(null);
+  const timers = useRef([]);
+
+  useEffect(
+    () => () => {
+      timers.current.forEach((timer) => window.clearTimeout(timer));
+      audio.current?.close?.();
+    },
+    [],
+  );
+
+  function later(callback, delay) {
+    timers.current.push(window.setTimeout(callback, delay));
+  }
+
+  function beep(index) {
+    try {
+      const context = audio.current;
+      if (!context) return;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "triangle";
+      oscillator.frequency.value = SIMON_PADS[index].frequency;
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.25, context.currentTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.4);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.42);
+    } catch {
+      // pas de son : le jeu reste jouable avec les couleurs seules
+    }
+  }
+
+  function flash(index, duration = 260) {
+    setLit(index);
+    beep(index);
+    later(() => setLit(null), duration);
+  }
+
+  function playSequence(notes) {
+    setPhase("showing");
+    setStep(0);
+    // Plus la suite est longue, plus ça va vite.
+    const gap = Math.max(300, 470 - notes.length * 22);
+    notes.forEach((note, position) => {
+      later(() => flash(note, gap * 0.62), 450 + position * gap);
+    });
+    later(() => {
+      setPhase("input");
+      setMessage("À toi !");
+    }, 450 + notes.length * gap);
+  }
+
+  function start() {
+    try {
+      audio.current = audio.current ?? new (window.AudioContext || window.webkitAudioContext)();
+      audio.current.resume?.();
+    } catch {
+      audio.current = null;
+    }
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    const first = [Math.floor(Math.random() * 4)];
+    setSequence(first);
+    setLives(SIMON_LIVES);
+    setMessage("Regarde bien…");
+    playSequence(first);
+  }
+
+  function press(index) {
+    if (phase !== "input") return;
+    flash(index, 220);
+
+    if (index === sequence[step]) {
+      if (step + 1 < sequence.length) {
+        setStep(step + 1);
+        return;
+      }
+      if (sequence.length === SIMON_GOAL) {
+        setPhase("won");
+        return;
+      }
+      setPhase("showing");
+      setMessage("Bien ! Un de plus…");
+      const next = [...sequence, Math.floor(Math.random() * 4)];
+      later(() => {
+        setSequence(next);
+        setMessage("Regarde bien…");
+        playSequence(next);
+      }, 600);
+      return;
+    }
+
+    const remaining = lives - 1;
+    setLives(remaining);
+    if (remaining <= 0) {
+      setPhase("lost");
+      return;
+    }
+    setPhase("showing");
+    setMessage("Raté ! On le rejoue.");
+    later(() => {
+      setMessage("Regarde bien…");
+      playSequence(sequence);
+    }, 800);
+  }
+
+  const playing = phase === "showing" || phase === "input";
+
+  return (
+    <div className="activity-panel">
+      <p className="activity-prompt">
+        Les cadeaux s’allument dans un certain ordre. Refais la même suite.
+      </p>
+      {playing && (
+        <p className="simon-status">
+          Cadeau {sequence.length} / {SIMON_GOAL} ·{" "}
+          <span aria-label={`${lives} essais restants`}>
+            {"♥".repeat(lives)}
+            {"♡".repeat(SIMON_LIVES - lives)}
+          </span>
+        </p>
+      )}
+      <div className="simon-board">
+        {SIMON_PADS.map((pad, index) => (
+          <button
+            aria-label={`Cadeau ${pad.name}`}
+            className={`simon-pad simon-pad--${index}${lit === index ? " is-lit" : ""}`}
+            disabled={phase !== "input"}
+            key={pad.name}
+            onClick={() => press(index)}
+            type="button"
+          />
+        ))}
+      </div>
+      <p className="activity-hint" role="status">{playing ? message : ""}</p>
+      {phase === "idle" && (
+        <button className="activity-button" onClick={start} type="button">
+          C’est parti
         </button>
       )}
-      {finished && (
-        <div>
-          <p className="activity-feedback">
-            {score > CATCH_GIFTS_TARGET
-              ? "Bravo, j'espère que tu t'es amusée !!"
-              : `J’en ai attrapé ${CATCH_GIFTS_TARGET}. Tu veux retenter ?`}
+      {phase === "won" && (
+        <>
+          <p className="activity-feedback" role="status">
+            {SIMON_GOAL} cadeaux sans une erreur de trop : mémoire d’éléphant.
           </p>
-          <button className="activity-button" onClick={startGame} type="button">
+          <button className="activity-button is-quiet" onClick={start} type="button">
             Rejouer
           </button>
-        </div>
+        </>
+      )}
+      {phase === "lost" && (
+        <>
+          <p className="activity-feedback" role="status">
+            Dommage, tu es arrivée à {sequence.length}. On retente ?
+          </p>
+          <button className="activity-button" onClick={start} type="button">
+            Rejouer
+          </button>
+        </>
       )}
     </div>
   );
@@ -1172,7 +1436,7 @@ function TrueFalseQuiz() {
             ? "Sans faute. Évidemment."
             : score >= total - 2
               ? "Pas mal !"
-              : "Il va falloir réviser notre histoire."}
+              : "Il va falloir réviser ton histoire."}
         </p>
       </div>
     );
@@ -1560,7 +1824,7 @@ function ActivityContent({ day }) {
     case 4:
       return <FortuneWheel />;
     case 5:
-      return <SusceptibleQuiz />;
+      return <CouponActivity message="Une soirée jeux de société ou jeu vidéo. Tu choisis 👀" />;
     case 6:
       return <MotsFleches />;
     case 7:
@@ -1588,13 +1852,13 @@ function ActivityContent({ day }) {
     case 15:
       return <CouponActivity message="Tu choisis le resto, et je t’invite." />;
     case 16:
-      return <CatchGifts />;
+      return <MazeGame />;
     case 17:
       return <TrueFalseQuiz />;
     case 18:
       return <PhotoPuzzle />;
     case 19:
-      return <FrozenSurprise />;
+      return <SimonGame />;
     case 20:
       return <BlurryPhotoGuess />;
     case 21:
@@ -1602,7 +1866,7 @@ function ActivityContent({ day }) {
     case 22:
       return <TimelineGame />;
     case 23:
-      return <CouponActivity message="Une soirée jeux de société ou jeu vidéo. Tu choisis 👀" />;
+      return <SusceptibleQuiz />;
     case 24:
       return <LoveLetter />;
     default:

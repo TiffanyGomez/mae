@@ -5,7 +5,7 @@ export const ACTIVITIES = [
   { title: "Le jeu memory personnalisé", type: "Jeu" },
   { title: "Ce soir, l’entrecôte est pour moi", type: "Bon" },
   { title: "Roue de la fortune", type: "Jeu" },
-  { title: "Qui est le plus susceptible de…", type: "Quiz" },
+  { title: "Soirée jeux, ton choix", type: "Bon" },
   { title: "Mots fléchés", type: "Jeu" },
   { title: "Notre premier rendez-vous", type: "Quiz" },
   { title: "Où est Badabada ?", type: "Jeu" },
@@ -16,14 +16,14 @@ export const ACTIVITIES = [
   { title: "Une semaine sans vaisselle", type: "Bon" },
   { title: "Sudoku intermédiaire", type: "Jeu" },
   { title: "Soirée resto, ton choix", type: "Bon" },
-  { title: "Attrape les cadeaux", type: "Jeu" },
+  { title: "Glisse le cadeau jusqu’au sapin", type: "Jeu" },
   { title: "Vrai ou faux ?", type: "Quiz" },
   { title: "Puzzle d’une photo de nous", type: "Jeu" },
-  { title: "Dans la cuisine", type: "Surprise" },
+  { title: "Le Simon des cadeaux", type: "Jeu" },
   { title: "Photo floue : à toi de deviner", type: "Jeu" },
   { title: "Un deuxième massage, 15 minutes", type: "Bon" },
   { title: "Notre frise du temps", type: "Jeu" },
-  { title: "Soirée jeux, ton choix", type: "Bon" },
+  { title: "Qui est le plus susceptible de…", type: "Quiz" },
   { title: "Un dernier petit mot", type: "Final" },
 ];
 
@@ -210,7 +210,86 @@ export const SUDOKU_LEVELS = [
   },
 ];
 
-export const CATCH_GIFTS_TARGET = 15;
+
+// Jour 16 : labyrinthes. # = mur, S = départ du cadeau, T = sapin.
+export const MAZE_LEVELS = [
+  [
+    "#################",
+    "#S......#...#.#.#",
+    "#####.###.###.#.#",
+    "#.....#.......#.#",
+    "#.#.#.#.#######.#",
+    "#...#...........#",
+    "#.#####.#.#.#.#.#",
+    "#...#.#.#.#...#.#",
+    "#.###.#.#.#.#.#.#",
+    "#.....#.#.#.#.#.#",
+    "#.#.#.#####.#####",
+    "#...#...#.#.#.#.#",
+    "#.#.#.#.#.###.#.#",
+    "#.#.#...........#",
+    "#####.#.#.#.#.#.#",
+    "#.....#.#.#.#.#T#",
+    "#################",
+  ],
+  [
+    "#####################",
+    "#S............#.#.#.#",
+    "#.#######.#.###.#.#.#",
+    "#.....#.#.#.........#",
+    "#.#.#.#.#.#.#.#.#####",
+    "#.#.#.#.....#.#.....#",
+    "#.#####.###.###.#.###",
+    "#.....#.#.....#.#.#.#",
+    "#.#####.###.#######.#",
+    "#...#...#.#...#.....#",
+    "#.###.#.#.#.#####.#.#",
+    "#.........#.........#",
+    "#.#.###.#.#.#.#.#.#.#",
+    "#.#...#.#.#...#.#.#.#",
+    "#.#.###.#####.#####.#",
+    "#.#...#.....#.....#.#",
+    "###.#####.#.#.#.#####",
+    "#.....#...#.#.......#",
+    "#.###.#.#.###.#.###.#",
+    "#.#...#.#...#.#.#..T#",
+    "#####################",
+  ],
+  [
+    "#########################",
+    "#S..........#.......#...#",
+    "#.###.#.#.###.#####.#.###",
+    "#...#.#...............#.#",
+    "#.###.#####.###.#.###.#.#",
+    "#...#.....#.#...#.#.....#",
+    "#.#####.#####.#.#######.#",
+    "#...#...#.....#.......#.#",
+    "#.#####.###.#.#.#.#.###.#",
+    "#.....#...#.#.#.#.#...#.#",
+    "#.#.###.#######.#########",
+    "#.#.#.........#.......#.#",
+    "#.###########.#.###.###.#",
+    "#.........#.......#.....#",
+    "#.#.#.###.###.#########.#",
+    "#.#.#...#.............#.#",
+    "#####.#####.###.#####.###",
+    "#.........#...#...#.....#",
+    "###.#.#####.#######.#.#.#",
+    "#...#.....#.......#...#.#",
+    "###.#.#.###.###.###.#.#.#",
+    "#...#.#.#.#.#.......#.#.#",
+    "#.#.###.#.###.#.#.#.#.###",
+    "#.#.#.........#...#.#..T#",
+    "#########################",
+  ],
+];
+
+// Brouillard : rayon (en cases) de ce qu'on voit autour du cadeau, null = tout visible.
+export const MAZE_VISION = [null, 4.5, 3];
+
+// Jour 19 : Simon. Nombre de cadeaux à retenir pour gagner, et nombre d’essais.
+export const SIMON_GOAL = 8;
+export const SIMON_LIVES = 3;
 
 // Jour 12 : deux fois la même photo, mais la 2e a 7 retouches discrètes.
 // x / y / r = centre et zone cliquable (en % de la photo).

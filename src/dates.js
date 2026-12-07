@@ -3,14 +3,12 @@
 export const CALENDAR_YEAR = 2026;
 const DECEMBER = 11; // les mois JS commencent à 0
 
-// En développement uniquement (npm run dev) : http://localhost:5173/?jour=12
-// simule le 12 décembre. Ça n’existe pas dans la version publiée.
-// Doit rester à `false` pour la vraie version. `true` = tout ouvert (pour tester).
-const UNLOCK_ALL_FOR_TESTING = false;
-
+// Réservé à `npm run dev` : n'existe pas dans la version publiée.
+// - tout ouvert en local : fichier `.env.local` avec VITE_UNLOCK_ALL=true
+// - simuler un jour : http://localhost:5173/?jour=12
 export function getPreviewDay() {
-  if (UNLOCK_ALL_FOR_TESTING) return 24;
   if (!import.meta.env.DEV) return null;
+  if (import.meta.env.VITE_UNLOCK_ALL === "true") return 24;
   const value = new URLSearchParams(window.location.search).get("jour");
   if (value === null) return null;
   const day = Number(value);
